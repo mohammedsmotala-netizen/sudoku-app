@@ -6,7 +6,11 @@
       "Bash(break)",
       "Bash(git init *)",
       "Bash(git add *)",
-      "Bash(git commit -m 'Initial commit: working Sudoku app with AdMob test IDs *)"
+      "Bash(git commit -m 'Initial commit: working Sudoku app with AdMob test IDs *)",
+      "PowerShell(flutter pub add shared_preferences)",
+      "PowerShell(flutter analyze)",
+      "PowerShell(flutter test)",
+      "Bash(git commit --quiet -m 'Add mistake tracking, 5-mistake dialog, and local stats page *)"
     ]
   }
 }

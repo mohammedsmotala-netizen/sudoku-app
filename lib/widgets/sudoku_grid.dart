@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 class SudokuGrid extends StatelessWidget {
   final List<List<int>> puzzle;
   final List<List<bool>> isFixed;
+  final List<List<bool>> isWrong;
   final int? selectedRow;
   final int? selectedCol;
   final Function(int row, int col) onCellTap;
@@ -11,10 +12,17 @@ class SudokuGrid extends StatelessWidget {
     super.key,
     required this.puzzle,
     required this.isFixed,
+    required this.isWrong,
     required this.selectedRow,
     required this.selectedCol,
     required this.onCellTap,
   });
+
+  Color _textColor(int row, int col) {
+    if (isFixed[row][col]) return Colors.black;
+    if (isWrong[row][col]) return Colors.red;
+    return Colors.blue;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +58,7 @@ class SudokuGrid extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: isFixed[row][col] ? FontWeight.bold : FontWeight.normal,
-                    color: isFixed[row][col] ? Colors.black : Colors.blue,
+                    color: _textColor(row, col),
                   ),
                 ),
               ),

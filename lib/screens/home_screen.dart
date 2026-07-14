@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'game_screen.dart';
+import 'stats_screen.dart';
 import '../widgets/ad_banner.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -52,6 +53,22 @@ class HomeScreen extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => _startGame(context, 'Hard'),
                       child: const Text('Hard'),
+                    ),
+                  ),
+                  const SizedBox(height: 32),
+                  SizedBox(
+                    width: 200,
+                    child: OutlinedButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const StatsScreen(),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.bar_chart),
+                      label: const Text('My Stats'),
                     ),
                   ),
                 ],

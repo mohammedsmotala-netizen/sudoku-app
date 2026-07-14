@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../logic/sudoku_generator.dart';
+import '../logic/stats_service.dart';
 import '../widgets/sudoku_grid.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/ad_banner.dart';
@@ -16,6 +17,8 @@ class GameScreen extends StatefulWidget {
 }
 
 class _GameScreenState extends State<GameScreen> {
+  static const int maxMistakes = 5;
+
   late SudokuGenerator generator;
   late List<List<int>> puzzle;
   late List<List<int>> solution;
@@ -28,6 +31,11 @@ class _GameScreenState extends State<GameScreen> {
   int _secondsElapsed = 0;
   int hintsRemaining = 3;
   bool isSolved = false;
+
+  // Strikes count toward the 5-mistake prompt and reset if the player
+  // chooses Continue; total mistakes keep accumulating for the stats page.
+  int _mistakeStrikes = 0;
+  int _totalMistakes = 0;
 
   final FocusNode _focusNode = FocusNode();
 
@@ -48,6 +56,10 @@ class _GameScreenState extends State<GameScreen> {
     _secondsElapsed = 0;
     hintsRemaining = 3;
     isSolved = false;
+    _mistakeStrikes = 0;
+    _totalMistakes = 0;
+    selectedRow = null;
+    selectedCol = null;
     _timer?.cancel();
     _startTimer();
   }
@@ -66,6 +78,19 @@ class _GameScreenState extends State<GameScreen> {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  /// True for every non-fixed cell whose entered value doesn't match the
+  /// solution — these render red in the grid.
+  List<List<bool>> get isWrong => List.generate(
+        9,
+        (r) => List.generate(
+          9,
+          (c) =>
+              !isFixed[r][c] &&
+              puzzle[r][c] != 0 &&
+              puzzle[r][c] != solution[r][c],
+        ),
+      );
+
   void _onCellTap(int row, int col) {
     if (isFixed[row][col]) return;
     _focusNode.requestFocus();
@@ -76,12 +101,28 @@ class _GameScreenState extends State<GameScreen> {
   }
 
   void _onNumberTap(int number) {
+    if (isSolved) return;
+    // Input is paused while the 5-mistake dialog is waiting for an answer.
+    if (_mistakeStrikes >= maxMistakes) return;
     if (selectedRow == null || selectedCol == null) return;
     if (isFixed[selectedRow!][selectedCol!]) return;
+    // Re-entering the value already in the cell is not a new attempt.
+    if (puzzle[selectedRow!][selectedCol!] == number) return;
+
+    final bool isMistake = number != solution[selectedRow!][selectedCol!];
 
     setState(() {
       puzzle[selectedRow!][selectedCol!] = number;
+      if (isMistake) {
+        _mistakeStrikes++;
+        _totalMistakes++;
+      }
     });
+
+    if (isMistake && _mistakeStrikes >= maxMistakes) {
+      _showMistakeLimitDialog();
+      return;
+    }
 
     _checkWin();
   }
@@ -108,6 +149,36 @@ class _GameScreenState extends State<GameScreen> {
     _checkWin();
   }
 
+  void _showMistakeLimitDialog() {
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => AlertDialog(
+        title: const Text('5 mistakes!'),
+        content: const Text(
+          'You\'ve made 5 incorrect attempts. '
+          'Keep going, or restart with a fresh puzzle?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() => _mistakeStrikes = 0);
+            },
+            child: const Text('Continue'),
+          ),
+          TextButton(
+            onPressed: () {
+              Navigator.pop(context);
+              setState(() => _startNewGame());
+            },
+            child: const Text('Restart'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _checkWin() {
     for (int r = 0; r < 9; r++) {
       for (int c = 0; c < 9; c++) {
@@ -116,6 +187,10 @@ class _GameScreenState extends State<GameScreen> {
     }
     setState(() => isSolved = true);
     _timer?.cancel();
+    StatsService.recordCompletedGame(
+      seconds: _secondsElapsed,
+      mistakes: _totalMistakes,
+    );
     _showWinDialog();
   }
 
@@ -124,7 +199,10 @@ class _GameScreenState extends State<GameScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Solved!'),
-        content: Text('You finished in $formattedTime'),
+        content: Text(
+          'You finished in $formattedTime '
+          'with $_totalMistakes incorrect ${_totalMistakes == 1 ? 'attempt' : 'attempts'}.',
+        ),
         actions: [
           TextButton(
             onPressed: () {
@@ -217,6 +295,13 @@ class _GameScreenState extends State<GameScreen> {
                       style: const TextStyle(fontSize: 16),
                     ),
                     Text(
+                      'Mistakes: $_mistakeStrikes/$maxMistakes',
+                      style: TextStyle(
+                        fontSize: 16,
+                        color: _mistakeStrikes > 0 ? Colors.red : null,
+                      ),
+                    ),
+                    Text(
                       'Hints left: $hintsRemaining',
                       style: const TextStyle(fontSize: 16),
                     ),
@@ -232,6 +317,7 @@ class _GameScreenState extends State<GameScreen> {
                       child: SudokuGrid(
                         puzzle: puzzle,
                         isFixed: isFixed,
+                        isWrong: isWrong,
                         selectedRow: selectedRow,
                         selectedCol: selectedCol,
                         onCellTap: _onCellTap,
