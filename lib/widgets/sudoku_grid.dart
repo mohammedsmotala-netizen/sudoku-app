@@ -40,6 +40,14 @@ class SudokuGrid extends StatelessWidget {
     return Colors.blue;
   }
 
+  /// The value in the selected cell, if it holds a number. Every other cell
+  /// with this value gets highlighted.
+  int? get _highlightValue {
+    if (selectedRow == null || selectedCol == null) return null;
+    final value = puzzle[selectedRow!][selectedCol!];
+    return value == 0 ? null : value;
+  }
+
   /// Renders the cell's notes in a 3x3 mini-grid; digit n always sits at
   /// the same spot: 1 top-left, 2 top-center, ... 9 bottom-right.
   Widget _buildNotes(Set<int> cellNotes) {
@@ -75,6 +83,7 @@ class SudokuGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final highlightValue = _highlightValue;
     return AspectRatio(
       aspectRatio: 1,
       child: GridView.builder(
@@ -88,6 +97,8 @@ class SudokuGrid extends StatelessWidget {
           int col = index % 9;
           int value = puzzle[row][col];
           bool selected = row == selectedRow && col == selectedCol;
+          bool sameNumber =
+              !selected && value != 0 && value == highlightValue;
 
           Widget content;
           if (value != 0) {
@@ -121,7 +132,11 @@ class SudokuGrid extends StatelessWidget {
             onTap: () => onCellTap(row, col),
             child: Container(
               decoration: BoxDecoration(
-                color: selected ? Colors.blue.shade100 : Colors.white,
+                color: selected
+                    ? Colors.blue.shade200
+                    : sameNumber
+                        ? Colors.blue.shade50
+                        : Colors.white,
                 border: Border(
                   top: BorderSide(width: row % 3 == 0 ? 2 : 0.5),
                   left: BorderSide(width: col % 3 == 0 ? 2 : 0.5),
