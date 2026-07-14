@@ -91,14 +91,23 @@ class SudokuGrid extends StatelessWidget {
 
           Widget content;
           if (value != 0) {
+            // FittedBox scales the digit with the cell, so numbers stay
+            // proportional on any screen size.
             content = Center(
-              child: Text(
-                value.toString(),
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight:
-                      isFixed[row][col] ? FontWeight.bold : FontWeight.normal,
-                  color: _textColor(row, col),
+              child: FractionallySizedBox(
+                widthFactor: 0.6,
+                heightFactor: 0.6,
+                child: FittedBox(
+                  fit: BoxFit.contain,
+                  child: Text(
+                    value.toString(),
+                    style: TextStyle(
+                      fontWeight: isFixed[row][col]
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                      color: _textColor(row, col),
+                    ),
+                  ),
                 ),
               ),
             );

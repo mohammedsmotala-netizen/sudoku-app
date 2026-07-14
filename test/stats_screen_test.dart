@@ -36,34 +36,40 @@ void main() {
     expect(find.text('--:--'), findsNWidgets(4)); // Medium/Hard times
   });
 
-  testWidgets('number pad buttons are square and span two rows',
-      (tester) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        home: Scaffold(
-          body: Center(
-            child: SizedBox(
-              width: 360,
-              child: NumberPad(onNumberTap: (_) {}),
-            ),
+  testWidgets('number pad buttons are square, split 5/4, and scale with '
+      'the screen', (tester) async {
+    Future<double> pumpAndMeasure(Size screen) async {
+      tester.view.physicalSize = screen;
+      tester.view.devicePixelRatio = 1.0;
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Center(child: NumberPad(onNumberTap: (_) {})),
           ),
         ),
-      ),
-    );
+      );
 
-    final buttonSizes = <Size>[];
-    final buttonTops = <double>{};
-    for (int n = 1; n <= 9; n++) {
-      final finder = find.widgetWithText(ElevatedButton, '$n');
-      expect(finder, findsOneWidget);
-      buttonSizes.add(tester.getSize(finder));
-      buttonTops.add(tester.getTopLeft(finder).dy);
+      final tops = <int, double>{};
+      double buttonWidth = 0;
+      for (int n = 1; n <= 9; n++) {
+        final finder = find.widgetWithText(ElevatedButton, '$n');
+        expect(finder, findsOneWidget);
+        final size = tester.getSize(finder);
+        expect(size.width, size.height, reason: 'buttons must be square');
+        tops[n] = tester.getTopLeft(finder).dy;
+        buttonWidth = size.width;
+      }
+      // 1-5 on the first row, 6-9 on the second.
+      expect({tops[1], tops[2], tops[3], tops[4], tops[5]}.length, 1);
+      expect({tops[6], tops[7], tops[8], tops[9]}.length, 1);
+      expect(tops[6], greaterThan(tops[1]!));
+      return buttonWidth;
     }
 
-    for (final size in buttonSizes) {
-      expect(size.width, size.height, reason: 'buttons must be square');
-      expect(size.width, greaterThan(40), reason: 'buttons should be large');
-    }
-    expect(buttonTops.length, 2, reason: 'digits should span exactly 2 rows');
+    addTearDown(tester.view.reset);
+    final smallSize = await pumpAndMeasure(const Size(320, 568));
+    final largeSize = await pumpAndMeasure(const Size(800, 1280));
+    expect(largeSize, greaterThan(smallSize),
+        reason: 'buttons should grow with the screen');
   });
 }

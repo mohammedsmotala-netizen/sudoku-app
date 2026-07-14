@@ -13,40 +13,53 @@ class NumberPad extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         const spacing = 6.0;
-        // Square buttons sized so five fit per row, capped so the pad
-        // doesn't eat the whole screen on wide displays.
-        double size = (constraints.maxWidth - spacing * 4) / 5;
-        if (size > 64) size = 64;
+        // Square buttons: five per row from the available width, but never
+        // taller than a slice of the screen so the grid keeps its room on
+        // short screens and buttons grow on tablets.
+        // Each button carries spacing/2 padding on every side, so a row of
+        // five occupies 5 * (size + spacing).
+        final fromWidth = (constraints.maxWidth - spacing * 5) / 5;
+        final fromHeight = MediaQuery.sizeOf(context).height * 0.08;
+        final size = fromWidth < fromHeight ? fromWidth : fromHeight;
 
-        return Wrap(
-          alignment: WrapAlignment.center,
-          spacing: spacing,
-          runSpacing: spacing,
-          children: List.generate(9, (index) {
-            final number = index + 1;
-            return SizedBox(
-              width: size,
-              height: size,
-              child: ElevatedButton(
-                onPressed: () => onNumberTap(number),
-                style: ElevatedButton.styleFrom(
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(10),
+        Widget button(int number) => Padding(
+              padding: const EdgeInsets.all(spacing / 2),
+              child: SizedBox(
+                width: size,
+                height: size,
+                child: ElevatedButton(
+                  onPressed: () => onNumberTap(number),
+                  style: ElevatedButton.styleFrom(
+                    padding: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(size * 0.16),
+                    ),
                   ),
-                ),
-                child: Center(
-                  child: Text(
-                    number.toString(),
-                    style: const TextStyle(
-                      fontSize: 26,
-                      fontWeight: FontWeight.w600,
+                  child: Center(
+                    child: Text(
+                      number.toString(),
+                      style: TextStyle(
+                        fontSize: size * 0.45,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ),
             );
-          }),
+
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [for (var n = 1; n <= 5; n++) button(n)],
+            ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [for (var n = 6; n <= 9; n++) button(n)],
+            ),
+          ],
         );
       },
     );
