@@ -5,6 +5,17 @@ import 'package:google_mobile_ads/google_mobile_ads.dart';
 class AdBanner extends StatefulWidget {
   const AdBanner({super.key});
 
+  // ---------------------------------------------------------------
+  // AD UNIT IDs — currently Google's shared TEST ids.
+  // Before release, replace BOTH with your own banner ad unit ids
+  // from the AdMob console (Apps > [your app] > Ad units).
+  // Android and iOS each get their own id.
+  // ---------------------------------------------------------------
+  static const String androidBannerAdUnitId =
+      'ca-app-pub-3940256099942544/6300978111'; // TEST id
+  static const String iosBannerAdUnitId =
+      'ca-app-pub-3940256099942544/2934735716'; // TEST id
+
   @override
   State<AdBanner> createState() => _AdBannerState();
 }
@@ -13,12 +24,16 @@ class _AdBannerState extends State<AdBanner> {
   BannerAd? _bannerAd;
   bool _isLoaded = false;
 
+  String get _adUnitId => defaultTargetPlatform == TargetPlatform.iOS
+      ? AdBanner.iosBannerAdUnitId
+      : AdBanner.androidBannerAdUnitId;
+
   @override
   void initState() {
     super.initState();
     if (kIsWeb) return; // AdMob is not supported on Flutter web
     _bannerAd = BannerAd(
-      adUnitId: 'ca-app-pub-3940256099942544/6300978111', // Google's test ID
+      adUnitId: _adUnitId,
       size: AdSize.banner,
       request: const AdRequest(),
       listener: BannerAdListener(
