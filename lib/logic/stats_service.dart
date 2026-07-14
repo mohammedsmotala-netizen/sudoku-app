@@ -1,65 +1,94 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Stores lifetime gameplay stats on the device.
+/// Stores lifetime gameplay stats on the device, tracked separately for
+/// each difficulty level.
 ///
-/// Averages are derived from three running totals, so nothing needs to be
+/// Averages are derived from running totals, so nothing needs to be
 /// recalculated over past games: completed count, total seconds, total
-/// mistakes.
+/// mistakes, plus the best (lowest) solve time.
 class StatsService {
-  static const _keyCompleted = 'stats_completed';
-  static const _keyTotalSeconds = 'stats_total_seconds';
-  static const _keyTotalMistakes = 'stats_total_mistakes';
+  static const List<String> difficulties = ['Easy', 'Medium', 'Hard'];
 
-  /// Call once when a puzzle is solved.
-  static Future<void> recordCompletedGame({
+  static String _key(String difficulty, String field) =>
+      'stats_${difficulty.toLowerCase()}_$field';
+
+  /// Call once when a puzzle is solved. Returns true when [seconds] set a
+  /// new best time for that difficulty.
+  static Future<bool> recordCompletedGame({
+    required String difficulty,
     required int seconds,
     required int mistakes,
   }) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setInt(_keyCompleted, (prefs.getInt(_keyCompleted) ?? 0) + 1);
-    await prefs.setInt(
-        _keyTotalSeconds, (prefs.getInt(_keyTotalSeconds) ?? 0) + seconds);
-    await prefs.setInt(
-        _keyTotalMistakes, (prefs.getInt(_keyTotalMistakes) ?? 0) + mistakes);
+    Future<void> bump(String field, int amount) => prefs.setInt(
+        _key(difficulty, field),
+        (prefs.getInt(_key(difficulty, field)) ?? 0) + amount);
+
+    await bump('completed', 1);
+    await bump('seconds', seconds);
+    await bump('mistakes', mistakes);
+
+    final bestKey = _key(difficulty, 'best');
+    final currentBest = prefs.getInt(bestKey);
+    final isNewBest = currentBest == null || seconds < currentBest;
+    if (isNewBest) await prefs.setInt(bestKey, seconds);
+    return isNewBest;
   }
 
-  static Future<GameStats> load() async {
+  /// Stats for every difficulty, keyed by difficulty name.
+  static Future<Map<String, DifficultyStats>> load() async {
     final prefs = await SharedPreferences.getInstance();
-    return GameStats(
-      completed: prefs.getInt(_keyCompleted) ?? 0,
-      totalSeconds: prefs.getInt(_keyTotalSeconds) ?? 0,
-      totalMistakes: prefs.getInt(_keyTotalMistakes) ?? 0,
-    );
+    return {
+      for (final d in difficulties)
+        d: DifficultyStats(
+          completed: prefs.getInt(_key(d, 'completed')) ?? 0,
+          totalSeconds: prefs.getInt(_key(d, 'seconds')) ?? 0,
+          totalMistakes: prefs.getInt(_key(d, 'mistakes')) ?? 0,
+          bestSeconds: prefs.getInt(_key(d, 'best')),
+        ),
+    };
   }
 
   static Future<void> reset() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_keyCompleted);
-    await prefs.remove(_keyTotalSeconds);
-    await prefs.remove(_keyTotalMistakes);
+    for (final d in difficulties) {
+      for (final field in ['completed', 'seconds', 'mistakes', 'best']) {
+        await prefs.remove(_key(d, field));
+      }
+    }
+  }
+
+  static String formatSeconds(int totalSeconds) {
+    final minutes = totalSeconds ~/ 60;
+    final seconds = totalSeconds % 60;
+    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 }
 
-class GameStats {
+class DifficultyStats {
   final int completed;
   final int totalSeconds;
   final int totalMistakes;
+  final int? bestSeconds;
 
-  const GameStats({
+  const DifficultyStats({
     required this.completed,
     required this.totalSeconds,
     required this.totalMistakes,
+    required this.bestSeconds,
   });
 
   double get averageSeconds => completed == 0 ? 0 : totalSeconds / completed;
 
   double get averageMistakes => completed == 0 ? 0 : totalMistakes / completed;
 
-  String get formattedAverageTime {
-    if (completed == 0) return '--:--';
-    final avg = averageSeconds.round();
-    final minutes = avg ~/ 60;
-    final seconds = avg % 60;
-    return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
-  }
+  String get formattedBestTime =>
+      bestSeconds == null ? '--:--' : StatsService.formatSeconds(bestSeconds!);
+
+  String get formattedAverageTime => completed == 0
+      ? '--:--'
+      : StatsService.formatSeconds(averageSeconds.round());
+
+  String get formattedAverageMistakes =>
+      completed == 0 ? '--' : averageMistakes.toStringAsFixed(1);
 }

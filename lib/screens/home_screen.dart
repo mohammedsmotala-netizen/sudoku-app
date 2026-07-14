@@ -1,10 +1,57 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'game_screen.dart';
 import 'stats_screen.dart';
 import '../widgets/ad_banner.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  static const _seenAdNoteKey = 'seen_ad_note';
+
+  @override
+  void initState() {
+    super.initState();
+    _maybeShowAdNote();
+  }
+
+  /// On the very first launch, explain the banner ad and promise there
+  /// will never be popup ads.
+  Future<void> _maybeShowAdNote() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (prefs.getBool(_seenAdNoteKey) ?? false) return;
+    if (!mounted) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: const Text('Welcome!'),
+          content: const Text(
+            'This app is completely free, and the small banner ad you\'ll '
+            'see is what keeps it that way.\n\n'
+            'Our promise: no popup ads, no forced videos, and nothing that '
+            'interrupts your game. Ever.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                prefs.setBool(_seenAdNoteKey, true);
+                Navigator.pop(context);
+              },
+              child: const Text('Got it'),
+            ),
+          ],
+        ),
+      );
+    });
+  }
 
   void _startGame(BuildContext context, String difficulty) {
     Navigator.push(

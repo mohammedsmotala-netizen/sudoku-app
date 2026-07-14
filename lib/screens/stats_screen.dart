@@ -12,7 +12,7 @@ class StatsScreen extends StatefulWidget {
 }
 
 class _StatsScreenState extends State<StatsScreen> {
-  GameStats? _stats;
+  Map<String, DifficultyStats>? _stats;
 
   @override
   void initState() {
@@ -97,14 +97,45 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  Widget _statCard(IconData icon, String label, String value) {
+  Widget _statRow(IconData icon, String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: Colors.grey.shade600),
+          const SizedBox(width: 8),
+          Expanded(child: Text(label)),
+          Text(
+            value,
+            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _difficultyCard(String difficulty, DifficultyStats stats) {
     return Card(
-      child: ListTile(
-        leading: Icon(icon, size: 32),
-        title: Text(label),
-        trailing: Text(
-          value,
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              difficulty,
+              style: const TextStyle(
+                  fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            _statRow(Icons.check_circle_outline, 'Completed puzzles',
+                stats.completed.toString()),
+            _statRow(Icons.emoji_events_outlined, 'Best time',
+                stats.formattedBestTime),
+            _statRow(
+                Icons.timer_outlined, 'Average time', stats.formattedAverageTime),
+            _statRow(Icons.close, 'Average incorrect',
+                stats.formattedAverageMistakes),
+          ],
         ),
       ),
     );
@@ -124,24 +155,9 @@ class _StatsScreenState extends State<StatsScreen> {
                 : ListView(
                     padding: const EdgeInsets.all(16),
                     children: [
-                      _statCard(
-                        Icons.check_circle_outline,
-                        'Completed puzzles',
-                        stats.completed.toString(),
-                      ),
-                      _statCard(
-                        Icons.timer_outlined,
-                        'Average time',
-                        stats.formattedAverageTime,
-                      ),
-                      _statCard(
-                        Icons.close,
-                        'Average incorrect',
-                        stats.completed == 0
-                            ? '--'
-                            : stats.averageMistakes.toStringAsFixed(1),
-                      ),
-                      const SizedBox(height: 16),
+                      for (final difficulty in StatsService.difficulties)
+                        _difficultyCard(difficulty, stats[difficulty]!),
+                      const SizedBox(height: 8),
                       Card(
                         child: Padding(
                           padding: const EdgeInsets.all(16),

@@ -234,21 +234,28 @@ class _GameScreenState extends State<GameScreen> {
     }
     setState(() => isSolved = true);
     _timer?.cancel();
-    StatsService.recordCompletedGame(
+    _recordWinAndCelebrate();
+  }
+
+  Future<void> _recordWinAndCelebrate() async {
+    final isNewBest = await StatsService.recordCompletedGame(
+      difficulty: widget.difficulty,
       seconds: _secondsElapsed,
       mistakes: _totalMistakes,
     );
-    _showWinDialog();
+    if (!mounted) return;
+    _showWinDialog(isNewBest);
   }
 
-  void _showWinDialog() {
+  void _showWinDialog(bool isNewBest) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Solved!'),
+        title: Text(isNewBest ? 'New best time!' : 'Solved!'),
         content: Text(
           'You finished in $formattedTime '
-          'with $_totalMistakes incorrect ${_totalMistakes == 1 ? 'attempt' : 'attempts'}.',
+          'with $_totalMistakes incorrect ${_totalMistakes == 1 ? 'attempt' : 'attempts'}.'
+          '${isNewBest ? '\n\nThat\'s your fastest ${widget.difficulty} solve yet!' : ''}',
         ),
         actions: [
           TextButton(
