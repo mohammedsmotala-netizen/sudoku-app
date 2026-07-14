@@ -48,3 +48,6 @@ app.*.map.json
 /android/key.properties
 *.jks
 *.keystore
+
+# Local Claude Code settings (machine-specific, not for sharing)
+.claude/settings.local.json
