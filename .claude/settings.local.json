@@ -18,7 +18,8 @@
       "PowerShell(flutter devices)",
       "Bash(git commit --quiet -m 'Add app icon, launcher icons for Android/iOS, and proper app name *)",
       "Bash(git commit --quiet -m 'Update privacy policy contact email to hello@realmarketco.ca *)",
-      "Bash(git commit --quiet -m 'Make game and home screens scale to any screen size without scrolling *)"
+      "Bash(git commit --quiet -m 'Make game and home screens scale to any screen size without scrolling *)",
+      "Bash(git commit --quiet -m 'Icon-only action buttons and resumable games with pausing clock *)"
     ]
   }
 }

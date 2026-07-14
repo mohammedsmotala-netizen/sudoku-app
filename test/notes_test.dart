@@ -43,8 +43,8 @@ void main() {
     final (row, col) = await selectFirstEmptyCell(tester);
     final dynamic state = tester.state(find.byType(GameScreen));
 
-    // Turn notes mode on.
-    await tester.tap(find.text('Notes'));
+    // Turn notes mode on (icon-only button).
+    await tester.tap(find.byIcon(Icons.edit_outlined));
     await tester.pump();
     expect(state.notesMode, isTrue);
 
@@ -60,7 +60,7 @@ void main() {
     expect(state.notes[row][col], {1, 2, 3, 4, 6, 7, 8, 9});
 
     // Erase clears all notes in the cell.
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Erase'));
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
     await tester.pump();
     expect(state.notes[row][col], isEmpty);
 
@@ -68,7 +68,7 @@ void main() {
     // cell's remaining notes.
     await tapPad(tester, '1');
     await tapPad(tester, '2');
-    await tester.tap(find.text('Notes'));
+    await tester.tap(find.byIcon(Icons.edit)); // filled icon = notes on
     await tester.pump();
     expect(state.notesMode, isFalse);
     final int correct = state.solution[row][col] as int;

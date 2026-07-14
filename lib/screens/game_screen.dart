@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../logic/sudoku_generator.dart';
 import '../logic/stats_service.dart';
+import '../logic/saved_game.dart';
 import '../widgets/sudoku_grid.dart';
 import '../widgets/number_pad.dart';
 import '../widgets/ad_banner.dart';
@@ -10,13 +11,18 @@ import '../widgets/ad_banner.dart';
 class GameScreen extends StatefulWidget {
   final String difficulty;
 
-  const GameScreen({super.key, required this.difficulty});
+  /// When set, the game resumes from this snapshot instead of dealing a
+  /// new puzzle.
+  final SavedGame? resume;
+
+  const GameScreen({super.key, required this.difficulty, this.resume});
 
   @override
   State<GameScreen> createState() => _GameScreenState();
 }
 
-class _GameScreenState extends State<GameScreen> {
+class _GameScreenState extends State<GameScreen>
+    with WidgetsBindingObserver {
   static const int maxMistakes = 5;
 
   late SudokuGenerator generator;
@@ -44,7 +50,59 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void initState() {
     super.initState();
-    _startNewGame();
+    WidgetsBinding.instance.addObserver(this);
+    if (widget.resume != null) {
+      _restoreGame(widget.resume!);
+    } else {
+      _startNewGame();
+    }
+  }
+
+  /// Pause the clock (and save) when the app goes to the background;
+  /// restart it when the player comes back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.inactive ||
+        state == AppLifecycleState.hidden) {
+      _timer?.cancel();
+      _saveGame();
+    } else if (state == AppLifecycleState.resumed && !isSolved) {
+      if (_timer == null || !_timer!.isActive) _startTimer();
+    }
+  }
+
+  void _restoreGame(SavedGame saved) {
+    puzzle = [for (final row in saved.puzzle) [...row]];
+    solution = [for (final row in saved.solution) [...row]];
+    isFixed = [for (final row in saved.isFixed) [...row]];
+    notes = [
+      for (final row in saved.notes) [for (final cell in row) {...cell}]
+    ];
+    _secondsElapsed = saved.secondsElapsed;
+    hintsRemaining = saved.hintsRemaining;
+    _mistakeStrikes = saved.mistakeStrikes;
+    _totalMistakes = saved.totalMistakes;
+    notesMode = false;
+    isSolved = false;
+    _startTimer();
+  }
+
+  /// Persist the current board so the game can be resumed later. Called
+  /// after every move and whenever the player leaves.
+  void _saveGame() {
+    if (isSolved) return;
+    SavedGame(
+      difficulty: widget.difficulty,
+      puzzle: puzzle,
+      solution: solution,
+      isFixed: isFixed,
+      notes: notes,
+      secondsElapsed: _secondsElapsed,
+      hintsRemaining: hintsRemaining,
+      mistakeStrikes: _mistakeStrikes,
+      totalMistakes: _totalMistakes,
+    ).save();
   }
 
   void _startNewGame() {
@@ -69,6 +127,7 @@ class _GameScreenState extends State<GameScreen> {
     selectedCol = null;
     _timer?.cancel();
     _startTimer();
+    _saveGame();
   }
 
   void _startTimer() {
@@ -124,6 +183,7 @@ class _GameScreenState extends State<GameScreen> {
             ? cellNotes.remove(number)
             : cellNotes.add(number);
       });
+      _saveGame();
       return;
     }
 
@@ -142,6 +202,8 @@ class _GameScreenState extends State<GameScreen> {
         _clearPeerNotes(selectedRow!, selectedCol!, number);
       }
     });
+
+    _saveGame();
 
     if (isMistake && _mistakeStrikes >= maxMistakes) {
       _showMistakeLimitDialog();
@@ -162,6 +224,7 @@ class _GameScreenState extends State<GameScreen> {
         notes[selectedRow!][selectedCol!].clear();
       }
     });
+    _saveGame();
   }
 
   /// After a correct entry, drop that digit from the notes of every cell
@@ -193,6 +256,7 @@ class _GameScreenState extends State<GameScreen> {
       hintsRemaining--;
     });
 
+    _saveGame();
     _checkWin();
   }
 
@@ -211,6 +275,7 @@ class _GameScreenState extends State<GameScreen> {
             onPressed: () {
               Navigator.pop(context);
               setState(() => _mistakeStrikes = 0);
+              _saveGame();
             },
             child: const Text('Continue'),
           ),
@@ -234,6 +299,7 @@ class _GameScreenState extends State<GameScreen> {
     }
     setState(() => isSolved = true);
     _timer?.cancel();
+    SavedGame.clear();
     _recordWinAndCelebrate();
   }
 
@@ -276,6 +342,9 @@ class _GameScreenState extends State<GameScreen> {
 
   @override
   void dispose() {
+    // Save on the way out so the clock stops where the player left it.
+    _saveGame();
+    WidgetsBinding.instance.removeObserver(this);
     _timer?.cancel();
     _focusNode.dispose();
     super.dispose();
@@ -404,28 +473,11 @@ class _GameScreenState extends State<GameScreen> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: ElevatedButton.icon(
-                          onPressed: _onEraseTap,
-                          icon:
-                              const Icon(Icons.backspace_outlined, size: 18),
-                          label: const Text('Erase'),
-                        ),
-                      ),
-                    ),
-                    Expanded(
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: ElevatedButton.icon(
-                          onPressed: () =>
-                              setState(() => notesMode = !notesMode),
-                          icon: Icon(
-                            notesMode ? Icons.edit : Icons.edit_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('Notes'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor:
-                                notesMode ? Colors.blue.shade100 : null,
+                        child: Tooltip(
+                          message: 'Erase',
+                          child: ElevatedButton(
+                            onPressed: _onEraseTap,
+                            child: const Icon(Icons.backspace_outlined),
                           ),
                         ),
                       ),
@@ -433,11 +485,30 @@ class _GameScreenState extends State<GameScreen> {
                     Expanded(
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 3),
-                        child: ElevatedButton.icon(
-                          onPressed: _onHintTap,
-                          icon:
-                              const Icon(Icons.lightbulb_outline, size: 18),
-                          label: const Text('Hint'),
+                        child: Tooltip(
+                          message: notesMode ? 'Notes: on' : 'Notes: off',
+                          child: ElevatedButton(
+                            onPressed: () =>
+                                setState(() => notesMode = !notesMode),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor:
+                                  notesMode ? Colors.blue.shade100 : null,
+                            ),
+                            child: Icon(
+                                notesMode ? Icons.edit : Icons.edit_outlined),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Tooltip(
+                          message: 'Hint',
+                          child: ElevatedButton(
+                            onPressed: _onHintTap,
+                            child: const Icon(Icons.lightbulb_outline),
+                          ),
                         ),
                       ),
                     ),

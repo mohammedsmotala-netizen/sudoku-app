@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'game_screen.dart';
 import 'stats_screen.dart';
+import '../logic/saved_game.dart';
 import '../widgets/ad_banner.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -14,10 +15,30 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   static const _seenAdNoteKey = 'seen_ad_note';
 
+  SavedGame? _savedGame;
+
   @override
   void initState() {
     super.initState();
     _maybeShowAdNote();
+    _loadSavedGame();
+  }
+
+  Future<void> _loadSavedGame() async {
+    final saved = await SavedGame.load();
+    if (mounted) setState(() => _savedGame = saved);
+  }
+
+  void _resumeGame() {
+    final saved = _savedGame;
+    if (saved == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) =>
+            GameScreen(difficulty: saved.difficulty, resume: saved),
+      ),
+    ).then((_) => _loadSavedGame());
   }
 
   /// On the very first launch, explain the banner ad and promise there
@@ -59,7 +80,7 @@ class _HomeScreenState extends State<HomeScreen> {
       MaterialPageRoute(
         builder: (context) => GameScreen(difficulty: difficulty),
       ),
-    );
+    ).then((_) => _loadSavedGame());
   }
 
   @override
@@ -75,6 +96,17 @@ class _HomeScreenState extends State<HomeScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                  if (_savedGame != null) ...[
+                    SizedBox(
+                      width: 200,
+                      child: FilledButton.icon(
+                        onPressed: _resumeGame,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text('Resume ${_savedGame!.difficulty} game'),
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+                  ],
                   const Text(
                     'Choose Difficulty',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),

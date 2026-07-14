@@ -27,9 +27,9 @@ void main() {
       await tester.pump();
 
       // Core controls all present and on screen.
-      expect(find.text('Erase'), findsOneWidget);
-      expect(find.text('Notes'), findsOneWidget);
-      expect(find.text('Hint'), findsOneWidget);
+      expect(find.byIcon(Icons.backspace_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
+      expect(find.byIcon(Icons.lightbulb_outline), findsOneWidget);
       for (int n = 1; n <= 9; n++) {
         expect(find.widgetWithText(ElevatedButton, '$n'), findsOneWidget);
       }
