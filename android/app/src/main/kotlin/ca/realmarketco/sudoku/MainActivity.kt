@@ -1,4 +1,4 @@
-package com.example.sudoku_app
+package ca.realmarketco.sudoku
 
 import io.flutter.embedding.android.FlutterActivity
 

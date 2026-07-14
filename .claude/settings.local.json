@@ -20,7 +20,9 @@
       "Bash(git commit --quiet -m 'Update privacy policy contact email to hello@realmarketco.ca *)",
       "Bash(git commit --quiet -m 'Make game and home screens scale to any screen size without scrolling *)",
       "Bash(git commit --quiet -m 'Icon-only action buttons and resumable games with pausing clock *)",
-      "Bash(git commit --quiet -m 'Scale number pad and grid digits with screen size *)"
+      "Bash(git commit --quiet -m 'Scale number pad and grid digits with screen size *)",
+      "PowerShell(& \"C:\\\\Users\\\\ballk\\\\AppData\\\\Local\\\\Temp\\\\claude\\\\C--Users-ballk-sudoku-app\\\\e6450e68-3701-4eb5-98e3-0295eacefae5\\\\scratchpad\\\\generate_play_assets.ps1\")",
+      "PowerShell(flutter build apk --debug)"
     ]
   }
 }
