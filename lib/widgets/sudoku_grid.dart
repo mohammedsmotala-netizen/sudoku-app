@@ -4,6 +4,7 @@ class SudokuGrid extends StatelessWidget {
   final List<List<int>> puzzle;
   final List<List<bool>> isFixed;
   final List<List<bool>> isWrong;
+  final List<List<Set<int>>> notes;
   final int? selectedRow;
   final int? selectedCol;
   final Function(int row, int col) onCellTap;
@@ -13,15 +14,63 @@ class SudokuGrid extends StatelessWidget {
     required this.puzzle,
     required this.isFixed,
     required this.isWrong,
+    required this.notes,
     required this.selectedRow,
     required this.selectedCol,
     required this.onCellTap,
   });
 
+  // One fixed, distinct color per note digit so players can recognize a
+  // number by color and position at a glance.
+  static final Map<int, Color> noteColors = {
+    1: Colors.red.shade700,
+    2: Colors.orange.shade800,
+    3: Colors.amber.shade900,
+    4: Colors.green.shade700,
+    5: Colors.teal.shade700,
+    6: Colors.blue.shade700,
+    7: Colors.indigo.shade700,
+    8: Colors.purple.shade700,
+    9: Colors.pink.shade700,
+  };
+
   Color _textColor(int row, int col) {
     if (isFixed[row][col]) return Colors.black;
     if (isWrong[row][col]) return Colors.red;
     return Colors.blue;
+  }
+
+  /// Renders the cell's notes in a 3x3 mini-grid; digit n always sits at
+  /// the same spot: 1 top-left, 2 top-center, ... 9 bottom-right.
+  Widget _buildNotes(Set<int> cellNotes) {
+    return Padding(
+      padding: const EdgeInsets.all(1.5),
+      child: Column(
+        children: List.generate(3, (nr) {
+          return Expanded(
+            child: Row(
+              children: List.generate(3, (nc) {
+                final n = nr * 3 + nc + 1;
+                return Expanded(
+                  child: cellNotes.contains(n)
+                      ? FittedBox(
+                          fit: BoxFit.contain,
+                          child: Text(
+                            '$n',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              color: noteColors[n],
+                            ),
+                          ),
+                        )
+                      : const SizedBox.expand(),
+                );
+              }),
+            ),
+          );
+        }),
+      ),
+    );
   }
 
   @override
@@ -40,6 +89,25 @@ class SudokuGrid extends StatelessWidget {
           int value = puzzle[row][col];
           bool selected = row == selectedRow && col == selectedCol;
 
+          Widget content;
+          if (value != 0) {
+            content = Center(
+              child: Text(
+                value.toString(),
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight:
+                      isFixed[row][col] ? FontWeight.bold : FontWeight.normal,
+                  color: _textColor(row, col),
+                ),
+              ),
+            );
+          } else if (notes[row][col].isNotEmpty) {
+            content = _buildNotes(notes[row][col]);
+          } else {
+            content = const SizedBox.expand();
+          }
+
           return GestureDetector(
             onTap: () => onCellTap(row, col),
             child: Container(
@@ -52,16 +120,7 @@ class SudokuGrid extends StatelessWidget {
                   bottom: BorderSide(width: row == 8 ? 2 : 0.5),
                 ),
               ),
-              child: Center(
-                child: Text(
-                  value == 0 ? '' : value.toString(),
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: isFixed[row][col] ? FontWeight.bold : FontWeight.normal,
-                    color: _textColor(row, col),
-                  ),
-                ),
-              ),
+              child: content,
             ),
           );
         },

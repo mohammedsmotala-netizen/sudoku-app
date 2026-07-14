@@ -23,6 +23,8 @@ class _GameScreenState extends State<GameScreen> {
   late List<List<int>> puzzle;
   late List<List<int>> solution;
   late List<List<bool>> isFixed;
+  late List<List<Set<int>>> notes;
+  bool notesMode = false;
 
   int? selectedRow;
   int? selectedCol;
@@ -53,6 +55,11 @@ class _GameScreenState extends State<GameScreen> {
       9,
       (r) => List.generate(9, (c) => puzzle[r][c] != 0),
     );
+    notes = List.generate(
+      9,
+      (r) => List.generate(9, (c) => <int>{}),
+    );
+    notesMode = false;
     _secondsElapsed = 0;
     hintsRemaining = 3;
     isSolved = false;
@@ -106,6 +113,20 @@ class _GameScreenState extends State<GameScreen> {
     if (_mistakeStrikes >= maxMistakes) return;
     if (selectedRow == null || selectedCol == null) return;
     if (isFixed[selectedRow!][selectedCol!]) return;
+
+    // In notes mode, digits toggle pencil marks in empty cells and never
+    // count as guesses.
+    if (notesMode) {
+      if (puzzle[selectedRow!][selectedCol!] != 0) return;
+      setState(() {
+        final cellNotes = notes[selectedRow!][selectedCol!];
+        cellNotes.contains(number)
+            ? cellNotes.remove(number)
+            : cellNotes.add(number);
+      });
+      return;
+    }
+
     // Re-entering the value already in the cell is not a new attempt.
     if (puzzle[selectedRow!][selectedCol!] == number) return;
 
@@ -113,9 +134,12 @@ class _GameScreenState extends State<GameScreen> {
 
     setState(() {
       puzzle[selectedRow!][selectedCol!] = number;
+      notes[selectedRow!][selectedCol!].clear();
       if (isMistake) {
         _mistakeStrikes++;
         _totalMistakes++;
+      } else {
+        _clearPeerNotes(selectedRow!, selectedCol!, number);
       }
     });
 
@@ -132,8 +156,28 @@ class _GameScreenState extends State<GameScreen> {
     if (isFixed[selectedRow!][selectedCol!]) return;
 
     setState(() {
-      puzzle[selectedRow!][selectedCol!] = 0;
+      if (puzzle[selectedRow!][selectedCol!] != 0) {
+        puzzle[selectedRow!][selectedCol!] = 0;
+      } else {
+        notes[selectedRow!][selectedCol!].clear();
+      }
     });
+  }
+
+  /// After a correct entry, drop that digit from the notes of every cell
+  /// sharing the row, column, or 3x3 box.
+  void _clearPeerNotes(int row, int col, int number) {
+    for (int i = 0; i < 9; i++) {
+      notes[row][i].remove(number);
+      notes[i][col].remove(number);
+    }
+    final boxRow = (row ~/ 3) * 3;
+    final boxCol = (col ~/ 3) * 3;
+    for (int r = boxRow; r < boxRow + 3; r++) {
+      for (int c = boxCol; c < boxCol + 3; c++) {
+        notes[r][c].remove(number);
+      }
+    }
   }
 
   void _onHintTap() {
@@ -143,6 +187,9 @@ class _GameScreenState extends State<GameScreen> {
 
     setState(() {
       puzzle[selectedRow!][selectedCol!] = solution[selectedRow!][selectedCol!];
+      notes[selectedRow!][selectedCol!].clear();
+      _clearPeerNotes(
+          selectedRow!, selectedCol!, puzzle[selectedRow!][selectedCol!]);
       hintsRemaining--;
     });
 
@@ -249,6 +296,9 @@ class _GameScreenState extends State<GameScreen> {
               key == LogicalKeyboardKey.delete) {
             _onEraseTap();
           }
+          if (key == LogicalKeyboardKey.keyN) {
+            setState(() => notesMode = !notesMode);
+          }
 
           if (selectedRow != null && selectedCol != null) {
             if (key == LogicalKeyboardKey.arrowUp && selectedRow! > 0) {
@@ -288,22 +338,38 @@ class _GameScreenState extends State<GameScreen> {
                 const AdBanner(),
                 const SizedBox(height: 8),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      'Time: $formattedTime',
-                      style: const TextStyle(fontSize: 16),
-                    ),
-                    Text(
-                      'Mistakes: $_mistakeStrikes/$maxMistakes',
-                      style: TextStyle(
-                        fontSize: 16,
-                        color: _mistakeStrikes > 0 ? Colors.red : null,
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Time: $formattedTime',
+                          style: const TextStyle(fontSize: 16),
+                        ),
                       ),
                     ),
-                    Text(
-                      'Hints left: $hintsRemaining',
-                      style: const TextStyle(fontSize: 16),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Mistakes: $_mistakeStrikes/$maxMistakes',
+                          style: TextStyle(
+                            fontSize: 16,
+                            color: _mistakeStrikes > 0 ? Colors.red : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'Hints left: $hintsRemaining',
+                          style: const TextStyle(fontSize: 16),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -318,6 +384,7 @@ class _GameScreenState extends State<GameScreen> {
                         puzzle: puzzle,
                         isFixed: isFixed,
                         isWrong: isWrong,
+                        notes: notes,
                         selectedRow: selectedRow,
                         selectedCol: selectedCol,
                         onCellTap: _onCellTap,
@@ -336,10 +403,31 @@ class _GameScreenState extends State<GameScreen> {
                           onEraseTap: _onEraseTap,
                         ),
                         const SizedBox(height: 4),
-                        ElevatedButton.icon(
-                          onPressed: _onHintTap,
-                          icon: const Icon(Icons.lightbulb_outline, size: 18),
-                          label: const Text('Hint'),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            ElevatedButton.icon(
+                              onPressed: () =>
+                                  setState(() => notesMode = !notesMode),
+                              icon: Icon(
+                                notesMode ? Icons.edit : Icons.edit_outlined,
+                                size: 18,
+                              ),
+                              label: Text(
+                                  notesMode ? 'Notes: On' : 'Notes: Off'),
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: notesMode
+                                    ? Colors.blue.shade100
+                                    : null,
+                              ),
+                            ),
+                            ElevatedButton.icon(
+                              onPressed: _onHintTap,
+                              icon: const Icon(Icons.lightbulb_outline,
+                                  size: 18),
+                              label: const Text('Hint'),
+                            ),
+                          ],
                         ),
                       ],
                     ),
