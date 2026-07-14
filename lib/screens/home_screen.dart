@@ -71,9 +71,10 @@ class _HomeScreenState extends State<HomeScreen> {
           const AdBanner(),
           Expanded(
             child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
                   const Text(
                     'Choose Difficulty',
                     style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
@@ -118,7 +119,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       label: const Text('My Stats'),
                     ),
                   ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

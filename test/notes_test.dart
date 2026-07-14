@@ -44,9 +44,9 @@ void main() {
     final dynamic state = tester.state(find.byType(GameScreen));
 
     // Turn notes mode on.
-    await tester.tap(find.text('Notes: Off'));
+    await tester.tap(find.text('Notes'));
     await tester.pump();
-    expect(find.text('Notes: On'), findsOneWidget);
+    expect(state.notesMode, isTrue);
 
     // All nine digits fit in one cell as notes, with no mistakes counted.
     for (int n = 1; n <= 9; n++) {
@@ -68,8 +68,9 @@ void main() {
     // cell's remaining notes.
     await tapPad(tester, '1');
     await tapPad(tester, '2');
-    await tester.tap(find.text('Notes: On'));
+    await tester.tap(find.text('Notes'));
     await tester.pump();
+    expect(state.notesMode, isFalse);
     final int correct = state.solution[row][col] as int;
     await tapPad(tester, '$correct');
     expect(state.puzzle[row][col], correct);

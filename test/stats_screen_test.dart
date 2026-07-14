@@ -44,7 +44,7 @@ void main() {
           body: Center(
             child: SizedBox(
               width: 360,
-              child: NumberPad(onNumberTap: (_) {}, onEraseTap: () {}),
+              child: NumberPad(onNumberTap: (_) {}),
             ),
           ),
         ),

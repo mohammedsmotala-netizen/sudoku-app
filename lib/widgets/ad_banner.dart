@@ -51,6 +51,19 @@ class _AdBannerState extends State<AdBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      // AdMob can't serve ads on Flutter web, so during browser-based
+      // development we show where the banner will sit on real phones.
+      return Container(
+        height: 50,
+        color: Colors.grey.shade200,
+        alignment: Alignment.center,
+        child: Text(
+          'Ad banner appears here on phones (not shown in web preview)',
+          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+        ),
+      );
+    }
     if (_bannerAd == null || !_isLoaded) return const SizedBox(height: 50);
     return SizedBox(
       width: _bannerAd!.size.width.toDouble(),

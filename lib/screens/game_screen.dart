@@ -381,64 +381,67 @@ class _GameScreenState extends State<GameScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    double gridSize = constraints.maxWidth;
-                    return SizedBox(
-                      width: gridSize,
-                      height: gridSize,
-                      child: SudokuGrid(
-                        puzzle: puzzle,
-                        isFixed: isFixed,
-                        isWrong: isWrong,
-                        notes: notes,
-                        selectedRow: selectedRow,
-                        selectedCol: selectedCol,
-                        onCellTap: _onCellTap,
-                      ),
-                    );
-                  },
-                ),
-                const SizedBox(height: 8),
+                // The grid takes whatever space remains and stays square,
+                // shrinking on short screens so nothing ever scrolls.
                 Expanded(
-                  child: SingleChildScrollView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    child: Column(
-                      children: [
-                        NumberPad(
-                          onNumberTap: _onNumberTap,
-                          onEraseTap: _onEraseTap,
-                        ),
-                        const SizedBox(height: 4),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                          children: [
-                            ElevatedButton.icon(
-                              onPressed: () =>
-                                  setState(() => notesMode = !notesMode),
-                              icon: Icon(
-                                notesMode ? Icons.edit : Icons.edit_outlined,
-                                size: 18,
-                              ),
-                              label: Text(
-                                  notesMode ? 'Notes: On' : 'Notes: Off'),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: notesMode
-                                    ? Colors.blue.shade100
-                                    : null,
-                              ),
-                            ),
-                            ElevatedButton.icon(
-                              onPressed: _onHintTap,
-                              icon: const Icon(Icons.lightbulb_outline,
-                                  size: 18),
-                              label: const Text('Hint'),
-                            ),
-                          ],
-                        ),
-                      ],
+                  child: Center(
+                    child: SudokuGrid(
+                      puzzle: puzzle,
+                      isFixed: isFixed,
+                      isWrong: isWrong,
+                      notes: notes,
+                      selectedRow: selectedRow,
+                      selectedCol: selectedCol,
+                      onCellTap: _onCellTap,
                     ),
                   ),
+                ),
+                const SizedBox(height: 8),
+                NumberPad(onNumberTap: _onNumberTap),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ElevatedButton.icon(
+                          onPressed: _onEraseTap,
+                          icon:
+                              const Icon(Icons.backspace_outlined, size: 18),
+                          label: const Text('Erase'),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ElevatedButton.icon(
+                          onPressed: () =>
+                              setState(() => notesMode = !notesMode),
+                          icon: Icon(
+                            notesMode ? Icons.edit : Icons.edit_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Notes'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor:
+                                notesMode ? Colors.blue.shade100 : null,
+                          ),
+                        ),
+                      ),
+                    ),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: ElevatedButton.icon(
+                          onPressed: _onHintTap,
+                          icon:
+                              const Icon(Icons.lightbulb_outline, size: 18),
+                          label: const Text('Hint'),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
