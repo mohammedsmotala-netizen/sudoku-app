@@ -12,7 +12,11 @@
       "PowerShell(flutter test)",
       "Bash(git commit --quiet -m 'Add mistake tracking, 5-mistake dialog, and local stats page *)",
       "Bash(git commit --quiet -m 'Add pencil notes mode with fixed positions and per-digit colors *)",
-      "Bash(git commit --quiet -m 'Per-difficulty stats with best times, 2-row number pad, first-open ad note *)"
+      "Bash(git commit --quiet -m 'Per-difficulty stats with best times, 2-row number pad, first-open ad note *)",
+      "PowerShell(flutter pub add --dev flutter_launcher_icons)",
+      "PowerShell(dart run flutter_launcher_icons)",
+      "PowerShell(flutter devices)",
+      "Bash(git commit --quiet -m 'Add app icon, launcher icons for Android/iOS, and proper app name *)"
     ]
   }
 }
